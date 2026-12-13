@@ -9,6 +9,7 @@ PORT = 5001
 SERVICE_URLS = {
     "appointment": os.getenv("APPOINTMENT_SERVICE_URL", "http://localhost:5001"),
     "doctor": os.getenv("DOCTOR_SERVICE_URL", "http://localhost:5002"),
+    "billing": os.getenv("BILLING_SERVICE_URL", "http://localhost:5003"),
     "patient": os.getenv("PATIENT_SERVICE_URL", "http://localhost:5004"),
     "notification": os.getenv("NOTIFICATION_SERVICE_URL", "http://localhost:5005"),
 }
