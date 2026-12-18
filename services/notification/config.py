@@ -7,14 +7,14 @@ LOYALTY_THRESHOLD = 3 + TEAM_NUMBER % 3
 LOYALTY_DISCOUNT_PERCENT = 10
 PORT = 5005
 SERVICE_URLS = {
-    "appointment": os.getenv("APPOINTMENT_SERVICE_URL", "http://localhost:5001"),
-    "doctor": os.getenv("DOCTOR_SERVICE_URL", "http://localhost:5002"),
-    "billing": os.getenv("BILLING_SERVICE_URL", "http://localhost:5003"),
-    "patient": os.getenv("PATIENT_SERVICE_URL", "http://localhost:5004"),
-    "notification": os.getenv("NOTIFICATION_SERVICE_URL", "http://localhost:5005"),
+    "appointment": os.getenv("APPOINTMENT_SERVICE_URL", "http://127.0.0.1:5001"),
+    "doctor": os.getenv("DOCTOR_SERVICE_URL", "http://127.0.0.1:5002"),
+    "billing": os.getenv("BILLING_SERVICE_URL", "http://127.0.0.1:5003"),
+    "patient": os.getenv("PATIENT_SERVICE_URL", "http://127.0.0.1:5004"),
+    "notification": os.getenv("NOTIFICATION_SERVICE_URL", "http://127.0.0.1:5005"),
 }
 DB_CONFIG = {
-    "host": os.getenv("CLINIC_DB_HOST", "localhost"),
+    "host": os.getenv("CLINIC_DB_HOST", "127.0.0.1"),
     "port": int(os.getenv("CLINIC_DB_PORT", "3306")),
     "database": "clinic_system",
     "user": os.getenv("CLINIC_DB_USER", "clinic_user"),
