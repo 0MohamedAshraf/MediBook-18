@@ -40,7 +40,7 @@ def json_money(value):
 
 def service_get(service, path):
     try:
-        reply = requests.get(SERVICE_URLS[service] + path, timeout=3)
+        reply = requests.get(SERVICE_URLS[service] + path, timeout=20)
     except requests.RequestException:
         return None, error("SERVICE_UNAVAILABLE", f"{service.title()} service is temporarily unavailable", 503)
     if reply.status_code == 404:

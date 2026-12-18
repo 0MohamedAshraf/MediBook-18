@@ -60,7 +60,7 @@ def register():
         if not isinstance(plan, str) or not plan.strip():
             return error("VALIDATION_ERROR", "Insurance plan is invalid", 400)
         try:
-            response = requests.get(f"{SERVICE_URLS['billing']}/api/billing/plans/{plan}", timeout=3)
+            response = requests.get(f"{SERVICE_URLS['billing']}/api/billing/plans/{plan}", timeout=20)
         except requests.RequestException:
             return error("SERVICE_UNAVAILABLE", "Billing service is temporarily unavailable", 503)
         if response.status_code == 404:
@@ -108,6 +108,26 @@ def get_patient(patient_id):
         patient = cursor.fetchone()
         cursor.close()
     return jsonify(profile(patient)) if patient else error("NOT_FOUND", f"Patient {patient_id} was not found", 404)
+
+
+@app.get("/api/patients/<int:patient_id>/appointments")
+def patient_appointments(patient_id):
+    with mysql.connector.connect(**DB_CONFIG) as conn:
+        cursor = conn.cursor(dictionary=True)
+        cursor.execute("SELECT patient_id, name, email, phone, insurance_plan_code, completed_visits FROM patients WHERE patient_id=%s", (patient_id,))
+        patient = cursor.fetchone()
+        cursor.close()
+    if patient is None:
+        return error("NOT_FOUND", f"Patient {patient_id} was not found", 404)
+    try:
+        response = requests.get(f"{SERVICE_URLS['appointment']}/api/appointments", params={"patient_id": patient_id}, timeout=20)
+    except requests.RequestException:
+        return error("SERVICE_UNAVAILABLE", "Appointment service is temporarily unavailable", 503)
+    if response.status_code != 200:
+        return error("SERVICE_UNAVAILABLE", "Appointment service is temporarily unavailable", 503)
+    result = profile(patient)
+    result["appointments"] = response.json()
+    return jsonify(result)
 
 
 @app.put("/api/patients/<int:patient_id>/visits")

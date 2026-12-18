@@ -1,4 +1,4 @@
-<%@ page import="com.medibook.web.Html" %>
+﻿<%@ page import="com.medibook.web.Html" %>
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <% if (session.getAttribute("patient_id") == null) { response.sendRedirect("login.jsp"); return; } if (request.getAttribute("slots") == null) { response.sendRedirect("DoctorServlet"); return; } %>
 <!DOCTYPE html>
@@ -121,6 +121,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 <a class="font-body text-label-lg text-on-surface-variant hover:text-primary py-1 transition-colors" data-design-text-token="label-lg" href="DoctorServlet">
             Find a Doctor
           </a>
+<a class="font-body text-label-lg text-on-surface-variant hover:text-primary py-1" href="MyAppointmentsServlet">My appointments</a>
+<a class="font-body text-label-lg text-on-surface-variant hover:text-primary py-1" href="DoctorDashboardServlet">Doctor dashboard</a>
 </nav>
 </div>
 <!-- Patient Name & Account Indicator -->
@@ -205,7 +207,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 <!-- Loading Skeleton State -->
 
 <!-- Available Time Slots Grouped by Date -->
-<div class="flex flex-col gap-8" id="slots-list"><% String previousDate = ""; for (com.google.gson.JsonElement item : (com.google.gson.JsonArray) request.getAttribute("slots")) { com.google.gson.JsonObject slot = item.getAsJsonObject(); String slotDate = slot.get("slot_date").getAsString(); if (!slotDate.equals(previousDate)) { if (!previousDate.isEmpty()) { %></div></div><% } previousDate = slotDate; %><div class="date-group flex flex-col gap-4"><h2 class="font-headline text-headline-sm text-on-surface"><%=Html.escape(java.time.LocalDate.parse(slotDate).format(java.time.format.DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", java.util.Locale.ENGLISH)))%></h2><div class="grid grid-cols-1 sm:grid-cols-2 gap-4"><% } %><div class="bg-surface-white border border-outline rounded-md p-4 flex items-center justify-between"><div class="flex items-center gap-3"><span class="w-10 h-10 rounded-full bg-surface flex items-center justify-center text-primary"><span class="material-symbols-outlined">schedule</span></span><div><p class="font-body text-title-md text-on-surface tabular-nums"><%=Html.escape(slot.get("start_time").getAsString())%></p><p class="font-body text-body-sm text-on-surface-variant">Consultation</p></div></div><span class="px-3 py-1 rounded-full bg-success-container text-success font-body text-label-md">Available</span></div><% } if (!previousDate.isEmpty()) { %></div></div><% } %></div>
+<div class="flex flex-col gap-8" id="slots-list"><% String previousDate = ""; for (com.google.gson.JsonElement item : (com.google.gson.JsonArray) request.getAttribute("slots")) { com.google.gson.JsonObject slot = item.getAsJsonObject(); String slotDate = slot.get("slot_date").getAsString(); if (!slotDate.equals(previousDate)) { if (!previousDate.isEmpty()) { %></div></div><% } previousDate = slotDate; %><div class="date-group flex flex-col gap-4"><h2 class="font-headline text-headline-sm text-on-surface"><%=Html.escape(java.time.LocalDate.parse(slotDate).format(java.time.format.DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", java.util.Locale.ENGLISH)))%></h2><div class="grid grid-cols-1 sm:grid-cols-2 gap-4"><% } %><div class="bg-surface-white border border-outline rounded-md p-4 flex items-center justify-between"><div class="flex items-center gap-3"><span class="w-10 h-10 rounded-full bg-surface flex items-center justify-center text-primary"><span class="material-symbols-outlined">schedule</span></span><div><p class="font-body text-title-md text-on-surface tabular-nums"><%=Html.escape(slot.get("start_time").getAsString())%></p><p class="font-body text-body-sm text-on-surface-variant">Consultation</p></div></div><a class="px-4 py-2 rounded-md bg-primary text-on-primary text-label-md hover:bg-secondary" href="QuoteServlet?doctor_id=${doctorId}&amp;slot_id=<%=slot.get("slot_id").getAsInt()%>">Book</a></div><% } if (!previousDate.isEmpty()) { %></div></div><% } %></div>
 </section>
 </div>
 </main>
@@ -218,7 +220,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm"><%= com.medibook.web.AppConfig.CLINIC_NAME %> Private Healthcare Clinic</span>
 </div>
 <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">
-        Phase 1 · Patient Appointment Discovery
+        MediBook · Clinic Appointment System
       </p>
 </div>
 </footer>

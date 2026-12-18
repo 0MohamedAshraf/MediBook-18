@@ -1,111 +1,102 @@
-from flask import Flask, request, jsonify
 import mysql.connector
-from config import Config
+import requests
+from flask import Flask, jsonify, request
+from werkzeug.exceptions import HTTPException
+
+from config import CLINIC_NAME, DB_CONFIG, PORT, SERVICE_URLS
 
 app = Flask(__name__)
+TYPES = {"CONFIRMED", "CANCELLED", "COMPLETED", "RESCHEDULED"}
 
 
-def get_db():
-    return mysql.connector.connect(
-        host=Config.DB_HOST,
-        user=Config.DB_USER,
-        password=Config.DB_PASSWORD,
-        database=Config.DB_NAME,
-    )
+def error(code, message, status):
+    return jsonify({"error": {"code": code, "message": message}}), status
 
 
-def serialize(row):
-    if row and row.get("sent_at"):
-        row["sent_at"] = row["sent_at"].isoformat()
-    return row
+@app.errorhandler(HTTPException)
+def http_error(exc):
+    return error("NOT_FOUND" if exc.code == 404 else "VALIDATION_ERROR", exc.description, exc.code)
 
 
-@app.route("/health", methods=["GET"])
+@app.errorhandler(Exception)
+def unexpected_error(exc):
+    app.logger.exception("Notification service error")
+    return error("SERVICE_UNAVAILABLE", "This service is temporarily unavailable, please try again", 503)
+
+
+def service_get(service, path):
+    try:
+        reply = requests.get(SERVICE_URLS[service] + path, timeout=20)
+    except requests.RequestException:
+        return None, error("SERVICE_UNAVAILABLE", f"{service.title()} service is temporarily unavailable", 503)
+    if reply.status_code == 404:
+        return None, error("NOT_FOUND", f"Requested {service} record was not found", 404)
+    if reply.status_code != 200:
+        return None, error("SERVICE_UNAVAILABLE", f"{service.title()} service is temporarily unavailable", 503)
+    return reply.json(), None
+
+
+@app.get("/health")
 def health():
-    return jsonify({"service": "notification", "status": "up"})
+    return jsonify({"service": "notification", "status": "UP"})
 
 
-@app.route("/notifications", methods=["POST"])
-def send_notification():
-    data = request.get_json() or {}
-    required = ["appointment_id", "patient_id", "channel", "type", "message"]
-    missing = [f for f in required if f not in data]
-    if missing:
-        return jsonify({"error": f"Missing fields: {missing}"}), 400
-
-    channel = str(data["channel"]).upper()
-    if channel not in ("EMAIL", "SMS"):
-        return jsonify({"error": "channel must be EMAIL or SMS"}), 400
-
-    conn = get_db()
-    cur = conn.cursor(dictionary=True)
-    cur.execute(
-        """INSERT INTO notification_log
-           (appointment_id, patient_id, channel, type, message)
-           VALUES (%s, %s, %s, %s, %s)""",
-        (data["appointment_id"], data["patient_id"], channel, data["type"], data["message"]),
-    )
-    conn.commit()
-    new_id = cur.lastrowid
-    cur.execute("SELECT * FROM notification_log WHERE notification_id = %s", (new_id,))
-    row = serialize(cur.fetchone())
-    cur.close()
-    conn.close()
-    print(f"[NOTIFY] {channel} -> patient#{row['patient_id']}: {row['message']}")
-    return jsonify(row), 201
-
-
-@app.route("/notifications", methods=["GET"])
-def get_all():
-    conn = get_db()
-    cur = conn.cursor(dictionary=True)
-    cur.execute("SELECT * FROM notification_log ORDER BY notification_id DESC")
-    rows = [serialize(r) for r in cur.fetchall()]
-    cur.close()
-    conn.close()
-    return jsonify(rows)
-
-
-@app.route("/notifications/<int:nid>", methods=["GET"])
-def get_one(nid):
-    conn = get_db()
-    cur = conn.cursor(dictionary=True)
-    cur.execute("SELECT * FROM notification_log WHERE notification_id = %s", (nid,))
-    row = cur.fetchone()
-    cur.close()
-    conn.close()
-    if not row:
-        return jsonify({"error": "Not found"}), 404
-    return jsonify(serialize(row))
+@app.post("/api/notifications/send")
+def send():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or type(data.get("appointment_id")) is not int or data["appointment_id"] <= 0 or data.get("type") not in TYPES:
+        return error("VALIDATION_ERROR", "Positive appointment_id and valid type are required", 400)
+    appointment_id, kind = data["appointment_id"], data["type"]
+    appointment, failure = service_get("appointment", f"/api/appointments/{appointment_id}")
+    if failure:
+        return failure
+    patient, failure = service_get("patient", f"/api/patients/{appointment['patient_id']}")
+    if failure:
+        return failure
+    doctor, failure = service_get("doctor", f"/api/doctors/{appointment['doctor_id']}")
+    if failure:
+        return failure
+    slot, failure = service_get("doctor", f"/api/slots/{appointment['slot_id']}")
+    if failure:
+        return failure
+    amount = ""
+    if kind == "CONFIRMED":
+        invoice, failure = service_get("billing", f"/api/billing/invoices/{appointment_id}")
+        if failure:
+            return failure
+        amount = f" Amount due: {invoice['total']:.2f} EGP."
+    date, time = slot["slot_date"], slot["start_time"]
+    subject = f"[{CLINIC_NAME}] Appointment #{appointment_id} {kind.lower()}"
+    email = (f"EMAIL TO: {patient['email']}\nSubject: {subject}\nBody: Dear {patient['name']}, "
+             f"your appointment with {doctor['name']} is on {date} at {time}, room {doctor['room']}.{amount}")
+    sms = (f"SMS TO: {patient['phone']} | {CLINIC_NAME}: Appt #{appointment_id} "
+           f"{kind.lower()} {date} {time}." + (f" Pay {invoice['total']:.2f} EGP." if kind == "CONFIRMED" else ""))
+    with mysql.connector.connect(**DB_CONFIG) as conn:
+        cursor = conn.cursor()
+        cursor.executemany("INSERT INTO notification_log (appointment_id, patient_id, channel, type, message) VALUES (%s,%s,%s,%s,%s)",
+                           [(appointment_id, appointment["patient_id"], "EMAIL", kind, email),
+                            (appointment_id, appointment["patient_id"], "SMS", kind, sms)])
+        conn.commit()
+        cursor.close()
+    print(email, flush=True)
+    print(sms, flush=True)
+    return jsonify({"logged": 2}), 201
 
 
-@app.route("/notifications/patient/<int:pid>", methods=["GET"])
-def get_for_patient(pid):
-    conn = get_db()
-    cur = conn.cursor(dictionary=True)
-    cur.execute(
-        "SELECT * FROM notification_log WHERE patient_id = %s ORDER BY notification_id DESC",
-        (pid,),
-    )
-    rows = [serialize(r) for r in cur.fetchall()]
-    cur.close()
-    conn.close()
-    return jsonify(rows)
-
-
-@app.route("/notifications/appointment/<int:aid>", methods=["GET"])
-def get_for_appointment(aid):
-    conn = get_db()
-    cur = conn.cursor(dictionary=True)
-    cur.execute(
-        "SELECT * FROM notification_log WHERE appointment_id = %s ORDER BY notification_id DESC",
-        (aid,),
-    )
-    rows = [serialize(r) for r in cur.fetchall()]
-    cur.close()
-    conn.close()
+@app.get("/api/notifications")
+def list_notifications():
+    value = request.args.get("patient_id")
+    if value is None or not value.isdecimal() or int(value) <= 0:
+        return error("VALIDATION_ERROR", "Positive patient_id query parameter is required", 400)
+    with mysql.connector.connect(**DB_CONFIG) as conn:
+        cursor = conn.cursor(dictionary=True)
+        cursor.execute("SELECT notification_id, appointment_id, patient_id, channel, type, message, sent_at FROM notification_log WHERE patient_id=%s ORDER BY sent_at DESC, notification_id DESC", (int(value),))
+        rows = cursor.fetchall()
+        cursor.close()
+    for row in rows:
+        row["sent_at"] = row["sent_at"].isoformat()
     return jsonify(rows)
 
 
 if __name__ == "__main__":
-    app.run(port=Config.PORT, debug=Config.DEBUG)
+    app.run(port=PORT)

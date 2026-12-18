@@ -121,6 +121,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 <a aria-current="page" class="font-body text-label-lg text-primary border-b-2 border-accent py-1" data-design-text-token="label-lg" href="DoctorServlet">
             Find a Doctor
           </a>
+<a class="font-body text-label-lg text-on-surface-variant hover:text-primary py-1" href="MyAppointmentsServlet">My appointments</a>
+<a class="font-body text-label-lg text-on-surface-variant hover:text-primary py-1" href="DoctorDashboardServlet">Doctor dashboard</a>
 </nav>
 </div>
 <!-- Patient Name & Account Indicator -->
@@ -227,7 +229,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm"><%= com.medibook.web.AppConfig.CLINIC_NAME %> Private Healthcare Clinic</span>
 </div>
 <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">
-        Phase 1 · Patient Appointment Discovery
+        MediBook · Clinic Appointment System
       </p>
 </div>
 </footer>

@@ -19,15 +19,23 @@ public final class ApiClient {
 
     public static HttpResponse<String> get(String service, String path) throws IOException, InterruptedException {
         HttpRequest request = HttpRequest.newBuilder(URI.create(AppConfig.url(service) + path))
-                .timeout(Duration.ofSeconds(3)).GET().build();
+                .timeout(Duration.ofSeconds(60)).GET().build();
         return CLIENT.send(request, HttpResponse.BodyHandlers.ofString());
     }
 
     public static HttpResponse<String> post(String service, String path, JsonObject body) throws IOException, InterruptedException {
         HttpRequest request = HttpRequest.newBuilder(URI.create(AppConfig.url(service) + path))
-                .timeout(Duration.ofSeconds(3)).header("Content-Type", "application/json")
+                .timeout(Duration.ofSeconds(60)).header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(body.toString())).build();
         return CLIENT.send(request, HttpResponse.BodyHandlers.ofString());
+    }
+
+    public static HttpResponse<String> put(String service, String path, JsonObject body) throws IOException, InterruptedException {
+        HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create(AppConfig.url(service) + path))
+                .timeout(Duration.ofSeconds(60));
+        if (body == null) builder.PUT(HttpRequest.BodyPublishers.noBody());
+        else builder.header("Content-Type", "application/json").PUT(HttpRequest.BodyPublishers.ofString(body.toString()));
+        return CLIENT.send(builder.build(), HttpResponse.BodyHandlers.ofString());
     }
 
     public static JsonElement json(HttpResponse<String> reply) {
@@ -44,7 +52,7 @@ public final class ApiClient {
 
     public static void showError(HttpServletRequest request, HttpServletResponse response, HttpResponse<String> reply)
             throws ServletException, IOException {
-        request.setAttribute("errorMessage", Html.escape(errorMessage(reply)));
+        request.setAttribute("errorMessage", errorMessage(reply));
         response.setStatus(reply.statusCode());
         request.getRequestDispatcher("/error.jsp").forward(request, response);
     }
