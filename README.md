@@ -37,10 +37,9 @@ Student IDs are pending confirmation from the team; replace the placeholders bef
 
 | Student | ID | Ownership for final discussion |
 | --- | --- | --- |
-| Mohamed Kotb | TODO | Billing quote, invoices, invoice cancellation, loyalty and insurance rules |
-| Youssef Hossam | TODO | Appointment booking, cancellation, completion, compensation and 503 behavior |
-| Abdulrahman Elgamal | TODO | Notification Service, message/log behavior, Patient appointments endpoint |
-| Mario Dawod | TODO | JSP and servlet flow: booking, My appointments, error page, doctor dashboard, reschedule UI |
-| Mohamed Ashraf | TODO | Doctor Service slots, reschedule integration, database, Postman, README, end-to-end demo and submission |
+| Mohamed Kotb | 20230315 | Billing quote, invoices, invoice cancellation, loyalty and insurance rules |
+| Youssef Hossam | 20230490 | Appointment booking, cancellation, completion, compensation and 503 behavior |
+| Abdulrahman Elgamal | 20230213 | Notification Service, message/log behavior, Patient appointments endpoint |
+| Mario Dawod | 20230304 | JSP and servlet flow: booking, My appointments, error page, doctor dashboard, reschedule UI |
+| Mohamed Ashraf | 20230320 | Doctor Service slots, reschedule integration, database, Postman, README, end-to-end demo and submission |
 
-The final zip is `medibook-18-phase3.zip`, created by running `./package-phase3.ps1` in PowerShell. It contains the same source files as the repository, excluding `.git`, build outputs, caches, and previous phase archives.
