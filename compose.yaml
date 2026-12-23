@@ -1,0 +1,75 @@
+x-api: &api
+  build: ./services
+  environment: &api-environment
+    CLINIC_DB_HOST: db
+    CLINIC_DB_USER: root
+    CLINIC_DB_PASSWORD: medibook
+    APPOINTMENT_SERVICE_URL: http://appointment:5001
+    DOCTOR_SERVICE_URL: http://doctor:5002
+    BILLING_SERVICE_URL: http://billing:5003
+    PATIENT_SERVICE_URL: http://patient:5004
+    NOTIFICATION_SERVICE_URL: http://notification:5005
+  depends_on:
+    db:
+      condition: service_healthy
+
+services:
+  db:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: medibook
+    ports:
+      - "3306:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./database/sample_data.sql:/docker-entrypoint-initdb.d/02-sample_data.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysql -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD -e 'SELECT 1' >/dev/null 2>&1"]
+      interval: 5s
+      retries: 30
+
+  appointment:
+    <<: *api
+    command: flask --app appointment/app.py run --host=0.0.0.0 --port=5001
+    ports:
+      - "5001:5001"
+
+  doctor:
+    <<: *api
+    command: flask --app doctor/app.py run --host=0.0.0.0 --port=5002
+    ports:
+      - "5002:5002"
+
+  billing:
+    <<: *api
+    command: flask --app billing/app.py run --host=0.0.0.0 --port=5003
+    ports:
+      - "5003:5003"
+
+  patient:
+    <<: *api
+    command: flask --app patient/app.py run --host=0.0.0.0 --port=5004
+    ports:
+      - "5004:5004"
+
+  notification:
+    <<: *api
+    command: flask --app notification/app.py run --host=0.0.0.0 --port=5005
+    ports:
+      - "5005:5005"
+
+  webapp:
+    build: ./webapp
+    ports:
+      - "8081:8080"
+    environment: *api-environment
+    depends_on:
+      - appointment
+      - doctor
+      - billing
+      - patient
+      - notification
+
+volumes:
+  db_data:

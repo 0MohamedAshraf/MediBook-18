@@ -4,6 +4,10 @@ Public repository: https://github.com/0MohamedAshraf/MediBook-18
 
 MediBook-18 is Team 18's clinic appointment system. The five Flask services share the `clinic_system` MySQL database. The browser uses JSP pages and servlets; servlets call the services over HTTP. The team clinic name is **MediBook-18**, the booking fee is **38.00 EGP**, and the loyalty discount starts after **3 completed visits**.
 
+## Docker Compose (quick start)
+
+With Docker Desktop running, run `docker compose up` from the repository root. Open `http://localhost:8081/medibook-18/`. MySQL is available on `localhost:3306` (user `root`, password `medibook`), and the five API services are available on `localhost:5001` through `localhost:5005` in the order listed below. The schema and sample data load automatically into a persistent Docker volume on the first start. Run `docker compose down` to stop the stack.
+
 ## Requirements and startup
 
 - Python 3.8+ with the packages in each `services/*/requirements.txt`.

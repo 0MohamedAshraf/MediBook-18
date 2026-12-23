@@ -30,6 +30,8 @@ public final class AppConfig {
     public static String url(String service) {
         String value = VALUES.getProperty(service + ".url");
         if (value == null) throw new IllegalArgumentException("Unknown service: " + service);
+        String serviceOverride = System.getenv(service.toUpperCase() + "_SERVICE_URL");
+        if (serviceOverride != null && !serviceOverride.isBlank()) return serviceOverride;
         String hostOverride = System.getenv("MEDIBOOK_SERVICE_HOST");
         return hostOverride == null || hostOverride.isBlank() ? value : value.replace("localhost", hostOverride);
     }
